@@ -395,7 +395,7 @@ export default function ScanDetail() {
                       onClick={() => setFilter(f)}
                       className={`rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
                         filter === f
-                          ? "border-fg bg-fg text-black"
+                          ? "border-fg bg-fg text-bg"
                           : "border-line text-muted hover:border-line-strong hover:text-fg"
                       }`}
                     >
@@ -432,7 +432,7 @@ export default function ScanDetail() {
                           return (
                             <tr
                               key={v.id}
-                              className="border-b border-line/70 transition-colors last:border-b-0 hover:bg-white/2"
+                              className="border-b border-line/70 transition-colors last:border-b-0 hover:bg-fg/2"
                             >
                               <td className="px-5 py-4">
                                 <a
