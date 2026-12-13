@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { scans, getToken, type Scan, type Severity, type Vulnerability } from "../../../lib/api";
+import Assistant from "../../../components/Assistant";
 
 const sevColor: Record<Severity, string> = {
   CRITICAL: "border-[#3a2020] bg-[#150d0d] text-[#ff8080]",
@@ -386,6 +387,8 @@ export default function ScanDetail() {
                     )}
                   </div>
                 </div>
+
+                <Assistant scanId={scan.id} />
 
                 {/* Filters */}
                 <div className="mt-12 flex flex-wrap gap-2">
