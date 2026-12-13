@@ -10,6 +10,16 @@
   --dim: #767676;
 }
 
+:root[data-theme="light"] {
+  --bg: #ffffff;
+  --surface: #f6f6f6;
+  --line: #e7e7e7;
+  --line-strong: #d6d6d6;
+  --fg: #0e0e0e;
+  --muted: #5c5c5c;
+  --dim: #8f8f8f;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -26,6 +36,10 @@ html {
   color-scheme: dark;
 }
 
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
 body {
   background: var(--bg);
   color: var(--fg);
@@ -36,7 +50,7 @@ body {
 
 ::selection {
   background: var(--fg);
-  color: #000;
+  color: var(--bg);
 }
 
 /* Scrollbar */
@@ -49,24 +63,24 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #242424;
+  background: var(--line-strong);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #363636;
+  background: var(--dim);
 }
 
 * {
-  scrollbar-color: #242424 transparent;
+  scrollbar-color: var(--line-strong) transparent;
   scrollbar-width: thin;
 }
 
 /* Faint grid, faded out towards the edges */
 .grid-backdrop {
   background-image:
-    linear-gradient(to right, #101010 1px, transparent 1px),
-    linear-gradient(to bottom, #101010 1px, transparent 1px);
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
   background-size: 72px 72px;
   -webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 30%, transparent 100%);
   mask-image: radial-gradient(ellipse 75% 55% at 50% 0%, #000 30%, transparent 100%);

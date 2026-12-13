@@ -84,7 +84,7 @@ export default function Home() {
             </Link>
             <Link
               href="/signup"
-              className="rounded-md bg-fg px-3.5 py-2 text-[13px] font-medium text-black transition-colors hover:bg-white"
+              className="rounded-md bg-fg px-3.5 py-2 text-[13px] font-medium text-bg transition-colors hover:opacity-90"
             >
               Get started
             </Link>
@@ -109,13 +109,13 @@ export default function Home() {
             <div className="mt-10 flex flex-wrap gap-3">
               <Link
                 href="/signup"
-                className="rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white"
+                className="rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:opacity-90"
               >
                 Start scanning
               </Link>
               <Link
                 href="/signin"
-                className="rounded-md border border-line-strong px-5 py-2.5 text-sm text-fg transition-colors hover:border-dim hover:bg-white/[0.03]"
+                className="rounded-md border border-line-strong px-5 py-2.5 text-sm text-fg transition-colors hover:border-dim hover:bg-fg/[0.03]"
               >
                 Sign in
               </Link>
@@ -172,7 +172,7 @@ export default function Home() {
 
               <Link
                 href="/signin"
-                className="block border-t border-line px-5 py-3.5 text-center text-[13px] text-muted transition-colors hover:bg-white/[0.03] hover:text-fg"
+                className="block border-t border-line px-5 py-3.5 text-center text-[13px] text-muted transition-colors hover:bg-fg/[0.03] hover:text-fg"
               >
                 View all issues
               </Link>
@@ -266,6 +266,53 @@ export default function Home() {
           </div>
         </section>
 
+         <section className="border-t border-line py-20">
+          <Label>Architecture</Label>
+          <h2 className="mt-7 max-w-lg text-3xl font-medium leading-tight tracking-[-0.025em]">
+            Sophisticated scanning all running under minimal resources on our servers
+          </h2>
+
+          <div className="mt-14 grid gap-px bg-line md:grid-cols-2">
+            <div className="bg-bg p-7 md:pr-10">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
+                Today
+              </p>
+              <ul className="mt-6 space-y-3.5">
+                {today.map((item) => (
+                  <li
+                    key={item}
+                    className="flex gap-3 text-[14px] leading-relaxed text-muted"
+                  >
+                    <span aria-hidden className="text-dim">
+                      —
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="bg-bg p-7 md:pl-10">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                With dockerguard
+              </p>
+              <ul className="mt-6 space-y-3.5">
+                {instead.map((item) => (
+                  <li
+                    key={item}
+                    className="flex gap-3 text-[14px] leading-relaxed text-fg"
+                  >
+                    <span aria-hidden className="text-dim">
+                      —
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         {/* CTA */}
         <section className="border-t border-line py-24">
           <div className="flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-end">
@@ -279,7 +326,7 @@ export default function Home() {
             </div>
             <Link
               href="/signup"
-              className="shrink-0 rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white"
+              className="shrink-0 rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:opacity-90"
             >
               Get started
             </Link>

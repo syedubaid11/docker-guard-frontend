@@ -55,7 +55,7 @@ export default function Dashboard() {
             </span>
             <Link
               href="/scan/new"
-              className="rounded-md bg-fg px-3.5 py-2 text-[13px] font-medium text-black transition-colors hover:bg-white"
+              className="rounded-md bg-fg px-3.5 py-2 text-[13px] font-medium text-bg transition-colors hover:opacity-90"
             >
               New scan
             </Link>
@@ -90,7 +90,7 @@ export default function Dashboard() {
             <p className="text-[14px] text-muted">No scans yet.</p>
             <Link
               href="/scan/new"
-              className="mt-6 inline-block rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-white"
+              className="mt-6 inline-block rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:opacity-90"
             >
               Run your first scan
             </Link>
@@ -116,7 +116,7 @@ export default function Dashboard() {
                 {items.map((s) => (
                   <tr
                     key={s.id}
-                    className="border-b border-line/70 transition-colors last:border-b-0 hover:bg-white/2"
+                    className="border-b border-line/70 transition-colors last:border-b-0 hover:bg-fg/2"
                   >
                     <td className="px-5 py-4 font-mono text-[12px] text-fg">
                       {s.image}
