@@ -94,4 +94,11 @@ export const scans = {
     }),
   get: (id: string) => api<Scan>(`/api/scan/${id}`),
   list: () => api<Scan[]>("/api/scan"),
+  chat: (id: string, messages: ChatMessage[]) =>
+    api<{ reply: string }>(`/api/scan/${id}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ messages }),
+    }),
 };
+
+export type ChatMessage = { role: "user" | "assistant"; content: string };
