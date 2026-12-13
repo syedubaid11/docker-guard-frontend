@@ -58,6 +58,8 @@ export interface Vulnerability {
   // From the ML model: exploit-risk score (0-1) and up to 3 reasons. Null/empty when not scored.
   riskScore: number | null;
   riskReasons: string[];
+  // From the NLP classifier, e.g. "Code execution". Null when not classified.
+  attackType: string | null;
 }
 
 export interface Scan {

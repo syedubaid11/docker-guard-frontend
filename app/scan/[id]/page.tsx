@@ -97,6 +97,17 @@ function RiskBadge({ risk }: { risk: number }) {
   );
 }
 
+function AttackTag({ type }: { type: string }) {
+  return (
+    <span
+      title="Attack type predicted from the description by the NLP classifier"
+      className="ml-2 inline-block rounded border border-line-strong px-1.5 py-0.5 font-mono text-[10px] text-muted"
+    >
+      {type}
+    </span>
+  );
+}
+
 function newsItemsFromScan(vulns: Vulnerability[]) {
   // The API already returns vulnerabilities ranked by exploit risk ("Fix First"), unscored ones last.
   if (vulns.some((v) => v.riskScore != null)) return vulns.slice(0, 5);
@@ -344,6 +355,7 @@ export default function ScanDetail() {
                                 >
                                   {v.vulnerabilityId}
                                 </a>
+                                {v.attackType && <AttackTag type={v.attackType} />}
                                 <p className="truncate text-[12px] text-muted">
                                   {v.title ?? `Affects ${v.pkgName} ${v.installedVersion}`}
                                 </p>
@@ -431,6 +443,7 @@ export default function ScanDetail() {
                                 >
                                   {v.vulnerabilityId}
                                 </a>
+                                {v.attackType && <AttackTag type={v.attackType} />}
                               </td>
                               <td className="px-5 py-4" title={v.riskReasons?.join("\n")}>
                                 {v.riskScore != null ? (
