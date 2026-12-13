@@ -54,6 +54,23 @@ const instead = [
   "A single API call inside your pipeline",
 ];
 
+const backend = [
+  { title: "API + queue", body: "Checks your login and queues the scan in Redis." },
+  { title: "Scanner", body: "Trivy lists every known CVE in the image." },
+  { title: "AI engine", body: "Scores exploit risk, tags the attack type, explains why." },
+];
+
+const results = ["Risk score per CVE", "Attack type", "Fix-first list"];
+
+function Arrow() {
+  return (
+    <span aria-hidden className="flex items-center justify-center font-mono text-dim">
+      <span className="lg:hidden">↓</span>
+      <span className="hidden lg:inline">→</span>
+    </span>
+  );
+}
+
 function Label({ children }: { children: React.ReactNode }) {
   return (
     <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-dim">
@@ -266,51 +283,56 @@ export default function Home() {
           </div>
         </section>
 
-         <section className="border-t border-line py-20">
+        {/* Architecture */}
+        <section className="border-t border-line py-20">
           <Label>Architecture</Label>
           <h2 className="mt-7 max-w-lg text-3xl font-medium leading-tight tracking-[-0.025em]">
-            Sophisticated scanning all running under minimal resources on our servers
+            Sophisticated scanning, all running on one small server.
           </h2>
 
-          <div className="mt-14 grid gap-px bg-line md:grid-cols-2">
-            <div className="bg-bg p-7 md:pr-10">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
-                Today
+          <figure
+            aria-label="You enter an image, the backend scans it and scores each CVE, and results come back to you"
+            className="mt-14 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_3.2fr_auto_1fr]"
+          >
+            <div className="rounded-lg border border-line-strong bg-surface p-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">You</p>
+              <p className="mt-5 text-[15px] font-medium tracking-tight">Enter an image</p>
+              <p className="mt-3 inline-block rounded border border-line-strong px-2 py-1 font-mono text-[12px] text-muted">
+                nginx:1.21
               </p>
-              <ul className="mt-6 space-y-3.5">
-                {today.map((item) => (
-                  <li
-                    key={item}
-                    className="flex gap-3 text-[14px] leading-relaxed text-muted"
-                  >
-                    <span aria-hidden className="text-dim">
-                      —
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
             </div>
 
-            <div className="bg-bg p-7 md:pl-10">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                With dockerguard
+            <Arrow />
+
+            <div className="rounded-lg border border-dashed border-line-strong p-4">
+              <p className="px-2 pt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
+                Backend
               </p>
-              <ul className="mt-6 space-y-3.5">
-                {instead.map((item) => (
-                  <li
-                    key={item}
-                    className="flex gap-3 text-[14px] leading-relaxed text-fg"
-                  >
-                    <span aria-hidden className="text-dim">
-                      —
-                    </span>
-                    {item}
+              <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+                {backend.map((b, i) => (
+                  <li key={b.title} className="rounded-md border border-line bg-bg p-5">
+                    <span className="font-mono text-[11px] text-dim">0{i + 1}</span>
+                    <h3 className="mt-3 text-[15px] font-medium tracking-tight">{b.title}</h3>
+                    <p className="mt-2 text-[13px] leading-relaxed text-muted">{b.body}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <Arrow />
+
+            <div className="rounded-lg border border-line-strong bg-surface p-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Results</p>
+              <ul className="mt-5 space-y-2.5">
+                {results.map((r) => (
+                  <li key={r} className="flex gap-3 text-[14px] leading-relaxed text-fg">
+                    <span aria-hidden className="text-dim">—</span>
+                    {r}
                   </li>
                 ))}
               </ul>
             </div>
-          </div>
+          </figure>
         </section>
 
         {/* CTA */}
