@@ -277,6 +277,8 @@ export default function ScanDetail() {
 
                 {/* AI summary + advisories */}
                 <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+                  {/* Left column: summary, then the assistant filling the height beside "Fix first" */}
+                  <div className="flex flex-col gap-6">
                   <div className="rounded-md border border-line bg-surface p-5">
                     <div className="mb-4 flex items-center justify-between">
                       <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
@@ -322,6 +324,9 @@ export default function ScanDetail() {
                         </button>
                       </>
                     )}
+                  </div>
+
+                  <Assistant scanId={scan.id} />
                   </div>
 
                   <div className="rounded-md border border-line bg-surface p-5">
@@ -387,8 +392,6 @@ export default function ScanDetail() {
                     )}
                   </div>
                 </div>
-
-                <Assistant scanId={scan.id} />
 
                 {/* Filters */}
                 <div className="mt-12 flex flex-wrap gap-2">

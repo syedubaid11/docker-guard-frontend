@@ -36,7 +36,7 @@ export default function Assistant({ scanId }: { scanId: string }) {
   }
 
   return (
-    <div className="mt-6 rounded-lg border border-line bg-surface p-6">
+    <div className="flex flex-1 flex-col rounded-md border border-line bg-surface p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">AI security assistant</h2>
         <span className="font-mono text-[11px] text-dim">answers from this scan</span>
@@ -80,7 +80,7 @@ export default function Assistant({ scanId }: { scanId: string }) {
           e.preventDefault();
           send(input);
         }}
-        className="mt-5 flex gap-2"
+        className="mt-auto flex gap-2 pt-5"
       >
         <label htmlFor="assistant-input" className="sr-only">
           Ask about this scan
