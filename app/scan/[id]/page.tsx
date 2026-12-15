@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { scans, getToken, type Scan, type Severity, type Vulnerability } from "../../../lib/api";
 import Assistant from "../../../components/Assistant";
+import Reveal from "../../../components/Reveal";
 
 const sevColor: Record<Severity, string> = {
   CRITICAL: "border-[#3a2020] bg-[#150d0d] text-[#ff8080]",
@@ -21,66 +22,6 @@ const sevDot: Record<Severity, string> = {
   LOW: "bg-[#8fb8e8]",
   UNKNOWN: "bg-dim",
 };
-
-function buildAiSummary(scan: Scan): string {
-  const vulns = scan.vulnerabilities ?? [];
-  if (vulns.length === 0)
-    return `The image ${scan.image} passed with no known vulnerabilities detected. It appears safe to deploy based on this scan.`;
-
-  const counts = vulns.reduce(
-    (acc, v) => {
-      const sev = (v.severity?.toUpperCase() as Severity) ?? "UNKNOWN";
-      acc[sev] = (acc[sev] ?? 0) + 1;
-      return acc;
-    },
-    {} as Record<Severity, number>,
-  );
-
-  const criticals = vulns
-    .filter((v) => (v.severity?.toUpperCase() as Severity) === "CRITICAL")
-    .slice(0, 3);
-
-  const riskLevel =
-    (counts.CRITICAL ?? 0) > 0
-      ? "critical risk"
-      : (counts.HIGH ?? 0) > 0
-        ? "high risk"
-        : (counts.MEDIUM ?? 0) > 0
-          ? "moderate risk"
-          : "low risk";
-
-  const parts: string[] = [
-    `The image ${scan.image} has been scanned and is classified as ${riskLevel}.`,
-    `A total of ${vulns.length} vulnerabilit${vulns.length === 1 ? "y was" : "ies were"} found:`,
-    [
-      counts.CRITICAL ? `${counts.CRITICAL} Critical` : "",
-      counts.HIGH ? `${counts.HIGH} High` : "",
-      counts.MEDIUM ? `${counts.MEDIUM} Medium` : "",
-      counts.LOW ? `${counts.LOW} Low` : "",
-    ]
-      .filter(Boolean)
-      .join(", ") + ".",
-  ];
-
-  if (criticals.length > 0) {
-    parts.push(
-      `The most severe issues include ${criticals.map((v) => `${v.vulnerabilityId} in ${v.pkgName}`).join(", ")}.`,
-    );
-    parts.push(
-      "Immediate action is recommended: upgrade affected packages or switch to a more recent base image.",
-    );
-  } else if ((counts.HIGH ?? 0) > 0) {
-    parts.push(
-      "While no critical vulnerabilities were found, high-severity issues are present and should be remediated before production deployment.",
-    );
-  } else {
-    parts.push(
-      "No critical or high vulnerabilities were detected. Review medium and low findings as part of your regular maintenance cycle.",
-    );
-  }
-
-  return parts.join(" ");
-}
 
 // Colour band for the model's risk score. shortcut: fixed cut-offs, not tuned on data; revisit after model evaluation.
 function riskTone(risk: number): Severity {
@@ -138,6 +79,7 @@ export default function ScanDetail() {
   const [showSummary, setShowSummary] = useState(false);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summary, setSummary] = useState<string | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -164,15 +106,27 @@ export default function ScanDetail() {
     };
   }, [params.id, router]);
 
-  function handleGenerateSummary() {
+  async function handleGenerateSummary() {
     if (!scan) return;
-    setSummaryLoading(true);
     setShowSummary(true);
-    // Simulate a brief "thinking" delay for UX
-    setTimeout(() => {
-      setSummary(buildAiSummary(scan));
+    setSummaryLoading(true);
+    setSummaryError(null);
+    try {
+      const { reply } = await scans.chat(scan.id, [
+        {
+          role: "user",
+          content:
+            "Give me a short risk-assessment summary of this scan: overall risk level, " +
+            "how many vulnerabilities were found by severity, the most critical issues, " +
+            "and what to fix first. Plain prose, no headings or bullet points, under 120 words.",
+        },
+      ]);
+      setSummary(reply);
+    } catch (e) {
+      setSummaryError(e instanceof Error ? e.message : "Failed to generate summary");
+    } finally {
       setSummaryLoading(false);
-    }, 900);
+    }
   }
 
   const counts = (scan?.vulnerabilities ?? []).reduce(
@@ -253,9 +207,18 @@ export default function ScanDetail() {
 
             {scan.status !== "DONE" && scan.status !== "FAILED" && (
               <div className="mt-12 rounded-md border border-dashed border-line-strong px-6 py-16 text-center">
-                <p className="text-[14px] text-muted">
-                  Scan in progress — this page refreshes itself.
+                <span className="mx-auto block h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-fg" />
+                <p className="mt-5 font-mono text-[12px] uppercase tracking-[0.16em] text-dim">
+                  {scan.status === "PENDING" ? "Queued" : "Scanning"}
                 </p>
+                <p className="mt-2 text-[13px] text-muted">
+                  {scan.status === "PENDING"
+                    ? "Waiting for a scanner slot to open up."
+                    : "Running Trivy, Grype and Snyk, then triaging the results."}
+                </p>
+                <div className="loader-track mx-auto mt-6 h-1 w-48 rounded-full bg-line">
+                  <div className="loader-bar rounded-full bg-fg" />
+                </div>
               </div>
             )}
 
@@ -263,15 +226,18 @@ export default function ScanDetail() {
               <>
                 {/* Severity summary */}
                 <div className="mt-12 grid grid-cols-2 gap-px bg-line md:grid-cols-5">
-                  {(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"] as Severity[]).map((sev) => (
-                    <div key={sev} className="bg-bg p-5">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-dim">
-                        {sev}
-                      </p>
-                      <p className="mt-3 text-2xl font-medium tracking-tight">
-                        {counts[sev] ?? 0}
-                      </p>
-                    </div>
+                  {(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"] as Severity[]).map((sev, i) => (
+                    <Reveal key={sev} delay={i * 60} className="bg-bg">
+                      <div className="p-5">
+                        <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-dim">
+                          <span className={`h-1.5 w-1.5 rounded-full ${sevDot[sev]}`} />
+                          {sev}
+                        </p>
+                        <p className="mt-3 text-2xl font-medium tracking-tight">
+                          {counts[sev] ?? 0}
+                        </p>
+                      </div>
+                    </Reveal>
                   ))}
                 </div>
 
@@ -308,9 +274,23 @@ export default function ScanDetail() {
                       </div>
                     )}
 
+                    {showSummary && !summaryLoading && summaryError && (
+                      <>
+                        <p className="text-[13px] leading-relaxed text-[#ff8080]">
+                          {summaryError}
+                        </p>
+                        <button
+                          onClick={handleGenerateSummary}
+                          className="mt-4 text-[12px] text-dim transition-colors hover:text-fg"
+                        >
+                          Try again
+                        </button>
+                      </>
+                    )}
+
                     {showSummary && !summaryLoading && summary && (
                       <>
-                        <p className="text-[13px] leading-relaxed text-muted">
+                        <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-muted">
                           {summary}
                         </p>
                         <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function Reveal({
   children,
@@ -13,11 +13,11 @@ export default function Reveal({
   className?: string;
   as?: "div" | "li";
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const elRef = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = elRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -32,12 +32,26 @@ export default function Reveal({
     return () => observer.disconnect();
   }, []);
 
-  return createElement(as, {
-    ref,
-    style: { transitionDelay: visible ? `${delay}ms` : "0ms" },
-    className: `transition-all duration-700 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
-      visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
-    } ${className}`,
-    children,
-  });
+  function setRef(node: HTMLElement | null) {
+    elRef.current = node;
+  }
+
+  const style = { transitionDelay: visible ? `${delay}ms` : "0ms" };
+  const cls = `transition-all duration-700 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${
+    visible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
+  } ${className}`;
+
+  if (as === "li") {
+    return (
+      <li ref={setRef} style={style} className={cls}>
+        {children}
+      </li>
+    );
+  }
+
+  return (
+    <div ref={setRef} style={style} className={cls}>
+      {children}
+    </div>
+  );
 }

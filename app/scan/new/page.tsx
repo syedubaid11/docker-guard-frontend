@@ -99,8 +99,11 @@ export default function NewScan() {
           <button
             type="submit"
             disabled={loading || !image.trim()}
-            className="w-full rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:opacity-90 disabled:opacity-40"
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-fg px-5 py-2.5 text-sm font-medium text-bg transition-colors hover:opacity-90 disabled:opacity-40"
           >
+            {loading && (
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-bg/30 border-t-bg" />
+            )}
             {loading ? "Starting…" : "Start scan"}
           </button>
         </form>

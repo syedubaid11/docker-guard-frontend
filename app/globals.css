@@ -113,3 +113,33 @@ body {
     animation: none;
   }
 }
+
+/* Indeterminate progress bar for in-progress scans */
+.loader-track {
+  position: relative;
+  overflow: hidden;
+}
+
+.loader-bar {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  animation: loader-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes loader-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-bar {
+    animation: none;
+    width: 100%;
+    transform: none;
+  }
+}
