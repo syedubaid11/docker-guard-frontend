@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { FiLayers, FiCpu, FiEye, FiTerminal } from "react-icons/fi";
+import type { IconType } from "react-icons";
 import { allBreakages } from "../lib/constants";
 import Footer from "@/components/Footer";
+import Reveal from "@/components/Reveal";
 
 const feed = allBreakages.slice(0, 10);
 
@@ -10,24 +13,24 @@ const severityTone: Record<string, string> = {
   Medium: "text-dim",
 };
 
-const capabilities = [
+const capabilities: { icon: IconType; title: string; body: string }[] = [
   {
-    n: "01",
+    icon: FiLayers,
     title: "Multi-engine scanning",
     body: "Trivy, Grype and Snyk run against every image. One reconciled result, no conflicting reports.",
   },
   {
-    n: "02",
+    icon: FiCpu,
     title: "AI triage",
     body: "Findings are ranked by real exposure in your image, not by raw severity score alone.",
   },
   {
-    n: "03",
+    icon: FiEye,
     title: "Continuous watch",
     body: "Images you have already scanned are re-checked as new advisories land.",
   },
   {
-    n: "04",
+    icon: FiTerminal,
     title: "Pipeline API",
     body: "The same scan behind a single HTTP call, ready to gate a build in CI.",
   },
@@ -201,16 +204,26 @@ export default function Home() {
         <section className="border-t border-line py-20">
           <Label>What you get</Label>
           <div className="mt-12 grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
-            {capabilities.map((c) => (
-              <div key={c.n} className="bg-bg p-6 sm:p-7">
-                <span className="font-mono text-[11px] text-dim">{c.n}</span>
-                <h3 className="mt-5 text-[15px] font-medium tracking-tight">
-                  {c.title}
-                </h3>
-                <p className="mt-2.5 text-[13px] leading-relaxed text-muted">
-                  {c.body}
-                </p>
-              </div>
+            {capabilities.map((c, i) => (
+              <Reveal key={c.title} delay={i * 80} className="bg-bg">
+                <div className="group h-full p-6 transition-colors hover:bg-surface sm:p-7">
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md border border-line-strong text-fg transition-colors group-hover:border-dim">
+                      <c.icon size={16} />
+                    </span>
+                    <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-dim">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted" />
+                      Live
+                    </span>
+                  </div>
+                  <h3 className="mt-5 text-[15px] font-medium tracking-tight">
+                    {c.title}
+                  </h3>
+                  <p className="mt-2.5 text-[13px] leading-relaxed text-muted">
+                    {c.body}
+                  </p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -219,8 +232,8 @@ export default function Home() {
         <section className="border-t border-line py-20">
           <Label>How it works</Label>
           <ol className="mt-12 grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((s) => (
-              <li key={s.n} className="bg-bg p-6 sm:p-7">
+            {steps.map((s, i) => (
+              <Reveal as="li" key={s.n} delay={i * 80} className="bg-bg p-6 transition-colors hover:bg-surface sm:p-7">
                 <span className="flex h-7 w-7 items-center justify-center rounded-full border border-line-strong font-mono text-[11px] text-muted">
                   {s.n}
                 </span>
@@ -230,114 +243,127 @@ export default function Home() {
                 <p className="mt-2.5 text-[13px] leading-relaxed text-muted">
                   {s.body}
                 </p>
-              </li>
+              </Reveal>
             ))}
           </ol>
         </section>
 
         {/* Comparison */}
         <section className="border-t border-line py-20">
-          <Label>Why bother</Label>
-          <h2 className="mt-7 max-w-lg text-3xl font-medium leading-tight tracking-[-0.025em]">
-            Docker scanning is a tooling problem before it is a security one.
-          </h2>
+          <Reveal>
+            <Label>Why bother</Label>
+            <h2 className="mt-7 max-w-lg text-3xl font-medium leading-tight tracking-[-0.025em]">
+              Docker scanning is a tooling problem before it is a security one.
+            </h2>
 
-          <div className="mt-14 grid gap-px bg-line md:grid-cols-2">
-            <div className="bg-bg p-7 md:pr-10">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
-                Today
-              </p>
-              <ul className="mt-6 space-y-3.5">
-                {today.map((item) => (
-                  <li
-                    key={item}
-                    className="flex gap-3 text-[14px] leading-relaxed text-muted"
-                  >
-                    <span aria-hidden className="text-dim">
-                      —
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <div className="mt-14 grid gap-px bg-line md:grid-cols-2">
+              <div className="bg-bg p-7 md:pr-10">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
+                  Today
+                </p>
+                <ul className="mt-6 space-y-3.5">
+                  {today.map((item) => (
+                    <li
+                      key={item}
+                      className="flex gap-3 text-[14px] leading-relaxed text-muted"
+                    >
+                      <span aria-hidden className="text-dim">
+                        —
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-            <div className="bg-bg p-7 md:pl-10">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                With dockerguard
-              </p>
-              <ul className="mt-6 space-y-3.5">
-                {instead.map((item) => (
-                  <li
-                    key={item}
-                    className="flex gap-3 text-[14px] leading-relaxed text-fg"
-                  >
-                    <span aria-hidden className="text-dim">
-                      —
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <div className="bg-bg p-7 md:pl-10">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                  With dockerguard
+                </p>
+                <ul className="mt-6 space-y-3.5">
+                  {instead.map((item) => (
+                    <li
+                      key={item}
+                      className="flex gap-3 text-[14px] leading-relaxed text-fg"
+                    >
+                      <span aria-hidden className="text-dim">
+                        —
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
-          </div>
+          </Reveal>
         </section>
 
         {/* Architecture */}
         <section className="border-t border-line py-20">
-          <Label>Architecture</Label>
-          <h2 className="mt-7 max-w-lg text-3xl font-medium leading-tight tracking-[-0.025em]">
-            Sophisticated scanning, all running on one small server.
-          </h2>
+          <Reveal>
+            <Label>Architecture</Label>
+            <h2 className="mt-7 max-w-lg text-3xl font-medium leading-tight tracking-[-0.025em]">
+              Sophisticated scanning, all running on one small server.
+            </h2>
 
-          <figure
-            aria-label="You enter an image, the backend scans it and scores each CVE, and results come back to you"
-            className="mt-14 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_3.2fr_auto_1fr]"
-          >
-            <div className="rounded-lg border border-line-strong bg-surface p-6">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">You</p>
-              <p className="mt-5 text-[15px] font-medium tracking-tight">Enter an image</p>
-              <p className="mt-3 inline-block rounded border border-line-strong px-2 py-1 font-mono text-[12px] text-muted">
-                nginx:1.21
-              </p>
-            </div>
+            <figure
+              aria-label="You enter an image, the backend scans it and scores each CVE, and results come back to you"
+              className="mt-14 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_3.2fr_auto_1fr]"
+            >
+              <div className="rounded-lg border border-line-strong bg-surface p-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">You</p>
+                <p className="mt-5 text-[15px] font-medium tracking-tight">Enter an image</p>
+                <p className="mt-3 inline-block rounded border border-line-strong px-2 py-1 font-mono text-[12px] text-muted">
+                  nginx:1.21
+                </p>
+              </div>
 
-            <Arrow />
+              <Arrow />
 
-            <div className="rounded-lg border border-dashed border-line-strong p-4">
-              <p className="px-2 pt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
-                Backend
-              </p>
-              <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-                {backend.map((b, i) => (
-                  <li key={b.title} className="rounded-md border border-line bg-bg p-5">
-                    <span className="font-mono text-[11px] text-dim">0{i + 1}</span>
-                    <h3 className="mt-3 text-[15px] font-medium tracking-tight">{b.title}</h3>
-                    <p className="mt-2 text-[13px] leading-relaxed text-muted">{b.body}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
+              <div className="rounded-lg border border-dashed border-line-strong p-4">
+                <p className="flex items-center gap-2 px-2 pt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted" />
+                  Backend — processing
+                </p>
+                <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {backend.map((b, i) => (
+                    <li
+                      key={b.title}
+                      className="relative rounded-md border border-line bg-bg p-5"
+                    >
+                      <span
+                        aria-hidden
+                        className="absolute right-3 top-3 h-1.5 w-1.5 animate-pulse rounded-full bg-dim"
+                        style={{ animationDelay: `${i * 400}ms` }}
+                      />
+                      <span className="font-mono text-[11px] text-dim">0{i + 1}</span>
+                      <h3 className="mt-3 text-[15px] font-medium tracking-tight">{b.title}</h3>
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted">{b.body}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
 
-            <Arrow />
+              <Arrow />
 
-            <div className="rounded-lg border border-line-strong bg-surface p-6">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Results</p>
-              <ul className="mt-5 space-y-2.5">
-                {results.map((r) => (
-                  <li key={r} className="flex gap-3 text-[14px] leading-relaxed text-fg">
-                    <span aria-hidden className="text-dim">—</span>
-                    {r}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </figure>
+              <div className="rounded-lg border border-line-strong bg-surface p-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Results</p>
+                <ul className="mt-5 space-y-2.5">
+                  {results.map((r) => (
+                    <li key={r} className="flex gap-3 text-[14px] leading-relaxed text-fg">
+                      <span aria-hidden className="text-dim">—</span>
+                      {r}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </figure>
+          </Reveal>
         </section>
 
         {/* CTA */}
         <section className="border-t border-line py-24">
-          <div className="flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-end">
+          <Reveal className="flex flex-col items-start justify-between gap-8 sm:flex-row sm:items-end">
             <div>
               <h2 className="max-w-xl text-3xl font-medium leading-tight tracking-[-0.025em]">
                 Scan your first image in under a minute.
@@ -352,7 +378,7 @@ export default function Home() {
             >
               Get started
             </Link>
-          </div>
+          </Reveal>
         </section>
       </main>
 
