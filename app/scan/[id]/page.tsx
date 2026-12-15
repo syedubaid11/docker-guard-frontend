@@ -50,6 +50,177 @@ function AttackTag({ type }: { type: string }) {
   );
 }
 
+// Aggregate exploit risk into a single 0-100 score: weighted toward the worst finding,
+// since one critical hole matters more than ten harmless ones.
+function computeOverallRisk(vulns: Vulnerability[]): number {
+  if (vulns.length === 0) return 0;
+  const scored = vulns.filter((v) => v.riskScore != null).map((v) => v.riskScore as number);
+  if (scored.length > 0) {
+    const avg = scored.reduce((s, r) => s + r, 0) / scored.length;
+    const max = Math.max(...scored);
+    return Math.round(Math.min(1, avg * 0.4 + max * 0.6) * 100);
+  }
+  const weight: Record<Severity, number> = {
+    CRITICAL: 1,
+    HIGH: 0.7,
+    MEDIUM: 0.4,
+    LOW: 0.15,
+    UNKNOWN: 0.05,
+  };
+  const worst = vulns.reduce((acc, v) => {
+    const sev = (v.severity?.toUpperCase() as Severity) ?? "UNKNOWN";
+    return Math.max(acc, weight[sev] ?? 0);
+  }, 0);
+  return Math.round(worst * 100);
+}
+
+function RiskGauge({ score }: { score: number }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - score / 100);
+  const tone = score >= 70 ? "#ff8080" : score >= 35 ? "#ffb578" : "#8fb8e8";
+  const label = score >= 70 ? "High risk" : score >= 35 ? "Moderate risk" : "Low risk";
+
+  return (
+    <div className="flex items-center gap-5">
+      <svg width="100" height="100" viewBox="0 0 104 104" className="-rotate-90 shrink-0">
+        <circle cx="52" cy="52" r={radius} fill="none" strokeWidth="8" style={{ stroke: "var(--line)" }} />
+        <circle
+          cx="52"
+          cy="52"
+          r={radius}
+          fill="none"
+          strokeWidth="8"
+          strokeLinecap="round"
+          style={{ stroke: tone }}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div>
+        <p className="text-3xl font-medium tracking-tight">
+          {score}
+          <span className="text-base text-dim">/100</span>
+        </p>
+        <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-dim">
+          {label}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// A one-glance, jargon-free verdict for someone who doesn't know what a CVE is.
+function Verdict({ score }: { score: number }) {
+  const tone =
+    score >= 70
+      ? {
+          icon: "⚠",
+          border: "border-[#3a2020]",
+          bg: "bg-[#150d0d]",
+          text: "text-[#ff8080]",
+          title: "Not safe to use yet",
+          body: "This image has serious security problems. Fix them before it goes anywhere near real users.",
+        }
+      : score >= 35
+        ? {
+            icon: "⚠",
+            border: "border-[#3a2a18]",
+            bg: "bg-[#140f09]",
+            text: "text-[#ffb578]",
+            title: "Use with caution",
+            body: "Some issues were found. Not an emergency, but worth fixing soon.",
+          }
+        : {
+            icon: "✓",
+            border: "border-[#1f2b3a]",
+            bg: "bg-[#0b0f15]",
+            text: "text-[#8fb8e8]",
+            title: "Looks safe",
+            body: "No serious problems were found in this image.",
+          };
+
+  return (
+    <div
+      className={`mt-12 flex items-center gap-4 rounded-md border px-6 py-5 ${tone.border} ${tone.bg}`}
+    >
+      <span aria-hidden className={`text-2xl ${tone.text}`}>
+        {tone.icon}
+      </span>
+      <div>
+        <p className={`text-[15px] font-medium ${tone.text}`}>{tone.title}</p>
+        <p className="mt-1 text-[13px] text-muted">{tone.body}</p>
+      </div>
+    </div>
+  );
+}
+
+// Severity breakdown as a donut, with everyday words instead of CRITICAL/HIGH/MEDIUM/LOW.
+function SeverityDonut({ counts }: { counts: Record<Severity, number> }) {
+  const order: Severity[] = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"];
+  const total = order.reduce((sum, sev) => sum + (counts[sev] ?? 0), 0);
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+
+  const color: Record<Severity, string> = {
+    CRITICAL: "#ff8080",
+    HIGH: "#ffb578",
+    MEDIUM: "#e6d179",
+    LOW: "#8fb8e8",
+    UNKNOWN: "var(--dim)",
+  };
+  const plainLabel: Record<Severity, string> = {
+    CRITICAL: "serious",
+    HIGH: "important",
+    MEDIUM: "moderate",
+    LOW: "minor",
+    UNKNOWN: "unclassified",
+  };
+
+  let drawn = 0;
+  const segments = order
+    .filter((sev) => (counts[sev] ?? 0) > 0)
+    .map((sev) => {
+      const dash = ((counts[sev] ?? 0) / total) * circumference;
+      const seg = { sev, dash, offset: -drawn };
+      drawn += dash;
+      return seg;
+    });
+
+  return (
+    <div className="flex items-center gap-6">
+      <svg width="100" height="100" viewBox="0 0 104 104" className="-rotate-90 shrink-0">
+        <circle cx="52" cy="52" r={radius} fill="none" strokeWidth="14" style={{ stroke: "var(--line)" }} />
+        {segments.map(({ sev, dash, offset }) => (
+          <circle
+            key={sev}
+            cx="52"
+            cy="52"
+            r={radius}
+            fill="none"
+            strokeWidth="14"
+            style={{ stroke: color[sev] }}
+            strokeDasharray={`${dash} ${circumference - dash}`}
+            strokeDashoffset={offset}
+          />
+        ))}
+      </svg>
+      <ul className="space-y-1.5">
+        {total === 0 ? (
+          <li className="text-[13px] text-muted">No issues found</li>
+        ) : (
+          segments.map(({ sev }) => (
+            <li key={sev} className="flex items-center gap-2 text-[13px] text-muted">
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color[sev] }} />
+              {counts[sev]} {plainLabel[sev]}
+            </li>
+          ))
+        )}
+      </ul>
+    </div>
+  );
+}
+
 function newsItemsFromScan(vulns: Vulnerability[]) {
   // The API already returns vulnerabilities ranked by exploit risk ("Fix First"), unscored ones last.
   if (vulns.some((v) => v.riskScore != null)) return vulns.slice(0, 5);
@@ -116,9 +287,11 @@ export default function ScanDetail() {
         {
           role: "user",
           content:
-            "Give me a short risk-assessment summary of this scan: overall risk level, " +
-            "how many vulnerabilities were found by severity, the most critical issues, " +
-            "and what to fix first. Plain prose, no headings or bullet points, under 120 words.",
+            "Explain this scan's results to someone with no security background. " +
+            "Cover: is this image safe to use overall, roughly how many problems were found and how serious, " +
+            "what the worst one could let an attacker do (in everyday terms, not jargon), and the one thing " +
+            "to fix first. Avoid acronyms and technical terms where possible; if you must use one, explain it " +
+            "in a few plain words right after. Plain prose, no headings or bullet points, under 120 words.",
         },
       ]);
       setSummary(reply);
@@ -224,8 +397,17 @@ export default function ScanDetail() {
 
             {scan.status === "DONE" && (
               <>
+                {/* Plain-language verdict */}
+                <Verdict score={computeOverallRisk(scan.vulnerabilities ?? [])} />
+
+                {/* Overall risk + breakdown */}
+                <Reveal className="mt-6 flex flex-wrap items-center justify-between gap-8 rounded-md border border-line bg-surface p-6">
+                  <RiskGauge score={computeOverallRisk(scan.vulnerabilities ?? [])} />
+                  <SeverityDonut counts={counts} />
+                </Reveal>
+
                 {/* Severity summary */}
-                <div className="mt-12 grid grid-cols-2 gap-px bg-line md:grid-cols-5">
+                <div className="mt-6 grid grid-cols-2 gap-px bg-line md:grid-cols-5">
                   {(["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"] as Severity[]).map((sev, i) => (
                     <Reveal key={sev} delay={i * 60} className="bg-bg">
                       <div className="p-5">
@@ -242,7 +424,7 @@ export default function ScanDetail() {
                 </div>
 
                 {/* AI summary + advisories */}
-                <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+                <Reveal className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
                   {/* Left column: summary, then the assistant filling the height beside "Fix first" */}
                   <div className="flex flex-col gap-6">
                   <div className="rounded-md border border-line bg-surface p-5">
@@ -371,10 +553,10 @@ export default function ScanDetail() {
                       </ul>
                     )}
                   </div>
-                </div>
+                </Reveal>
 
                 {/* Filters */}
-                <div className="mt-12 flex flex-wrap gap-2">
+                <Reveal className="mt-12 flex flex-wrap gap-2">
                   {(["ALL", "CRITICAL", "HIGH", "MEDIUM", "LOW"] as const).map((f) => (
                     <button
                       key={f}
@@ -388,7 +570,7 @@ export default function ScanDetail() {
                       {f}
                     </button>
                   ))}
-                </div>
+                </Reveal>
 
                 {/* Vulnerability table */}
                 {filtered.length === 0 ? (
