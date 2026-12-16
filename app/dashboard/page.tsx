@@ -9,7 +9,7 @@ const statusTone: Record<Scan["status"], string> = {
   PENDING: "border-line-strong text-dim",
   RUNNING: "border-line-strong text-fg",
   DONE: "border-line-strong text-muted",
-  FAILED: "border-[#3a2020] text-[#ff8080]",
+  FAILED: "border-critical-line text-critical",
 };
 
 export default function Dashboard() {
@@ -76,7 +76,7 @@ export default function Dashboard() {
         </p>
 
         {error && (
-          <p className="mt-8 rounded-md border border-[#3a2020] bg-[#150d0d] px-3.5 py-2.5 text-[13px] text-[#ff8080]">
+          <p className="mt-8 rounded-md border border-critical-line bg-critical-bg px-3.5 py-2.5 text-[13px] text-critical">
             {error}
           </p>
         )}

@@ -8,18 +8,18 @@ import Assistant from "../../../components/Assistant";
 import Reveal from "../../../components/Reveal";
 
 const sevColor: Record<Severity, string> = {
-  CRITICAL: "border-[#3a2020] bg-[#150d0d] text-[#ff8080]",
-  HIGH: "border-[#3a2a18] bg-[#140f09] text-[#ffb578]",
-  MEDIUM: "border-[#33301a] bg-[#12110a] text-[#e6d179]",
-  LOW: "border-[#1f2b3a] bg-[#0b0f15] text-[#8fb8e8]",
+  CRITICAL: "border-critical-line bg-critical-bg text-critical",
+  HIGH: "border-high-line bg-high-bg text-high",
+  MEDIUM: "border-medium-line bg-medium-bg text-medium",
+  LOW: "border-low-line bg-low-bg text-low",
   UNKNOWN: "border-line-strong bg-surface text-dim",
 };
 
 const sevDot: Record<Severity, string> = {
-  CRITICAL: "bg-[#ff8080]",
-  HIGH: "bg-[#ffb578]",
-  MEDIUM: "bg-[#e6d179]",
-  LOW: "bg-[#8fb8e8]",
+  CRITICAL: "bg-critical",
+  HIGH: "bg-high",
+  MEDIUM: "bg-medium",
+  LOW: "bg-low",
   UNKNOWN: "bg-dim",
 };
 
@@ -78,7 +78,7 @@ function RiskGauge({ score }: { score: number }) {
   const radius = 42;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - score / 100);
-  const tone = score >= 70 ? "#ff8080" : score >= 35 ? "#ffb578" : "#8fb8e8";
+  const tone = score >= 70 ? "var(--critical)" : score >= 35 ? "var(--high)" : "var(--low)";
   const label = score >= 70 ? "High risk" : score >= 35 ? "Moderate risk" : "Low risk";
 
   return (
@@ -116,26 +116,26 @@ function Verdict({ score }: { score: number }) {
     score >= 70
       ? {
           icon: "⚠",
-          border: "border-[#3a2020]",
-          bg: "bg-[#150d0d]",
-          text: "text-[#ff8080]",
+          border: "border-critical-line",
+          bg: "bg-critical-bg",
+          text: "text-critical",
           title: "Not safe to use yet",
           body: "This image has serious security problems. Fix them before it goes anywhere near real users.",
         }
       : score >= 35
         ? {
             icon: "⚠",
-            border: "border-[#3a2a18]",
-            bg: "bg-[#140f09]",
-            text: "text-[#ffb578]",
+            border: "border-high-line",
+            bg: "bg-high-bg",
+            text: "text-high",
             title: "Use with caution",
             body: "Some issues were found. Not an emergency, but worth fixing soon.",
           }
         : {
             icon: "✓",
-            border: "border-[#1f2b3a]",
-            bg: "bg-[#0b0f15]",
-            text: "text-[#8fb8e8]",
+            border: "border-low-line",
+            bg: "bg-low-bg",
+            text: "text-low",
             title: "Looks safe",
             body: "No serious problems were found in this image.",
           };
@@ -163,10 +163,10 @@ function SeverityDonut({ counts }: { counts: Record<Severity, number> }) {
   const circumference = 2 * Math.PI * radius;
 
   const color: Record<Severity, string> = {
-    CRITICAL: "#ff8080",
-    HIGH: "#ffb578",
-    MEDIUM: "#e6d179",
-    LOW: "#8fb8e8",
+    CRITICAL: "var(--critical)",
+    HIGH: "var(--high)",
+    MEDIUM: "var(--medium)",
+    LOW: "var(--low)",
     UNKNOWN: "var(--dim)",
   };
   const plainLabel: Record<Severity, string> = {
@@ -335,7 +335,7 @@ export default function ScanDetail() {
 
       <main className="mx-auto max-w-6xl px-6 py-16">
         {error && (
-          <p className="mb-8 rounded-md border border-[#3a2020] bg-[#150d0d] px-3.5 py-2.5 text-[13px] text-[#ff8080]">
+          <p className="mb-8 rounded-md border border-critical-line bg-critical-bg px-3.5 py-2.5 text-[13px] text-critical">
             {error}
           </p>
         )}
@@ -401,7 +401,7 @@ export default function ScanDetail() {
                 <span
                   className={`rounded border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] ${
                     scan.status === "FAILED"
-                      ? "border-[#3a2020] text-[#ff8080]"
+                      ? "border-critical-line text-critical"
                       : "border-line-strong text-muted"
                   }`}
                 >
@@ -417,7 +417,7 @@ export default function ScanDetail() {
                 )}
               </div>
               {scan.errorMessage && (
-                <p className="mt-5 rounded-md border border-[#3a2020] bg-[#150d0d] px-3.5 py-2.5 text-[13px] text-[#ff8080]">
+                <p className="mt-5 rounded-md border border-critical-line bg-critical-bg px-3.5 py-2.5 text-[13px] text-critical">
                   {scan.errorMessage}
                 </p>
               )}
@@ -503,7 +503,7 @@ export default function ScanDetail() {
 
                     {showSummary && !summaryLoading && summaryError && (
                       <>
-                        <p className="text-[13px] leading-relaxed text-[#ff8080]">
+                        <p className="text-[13px] leading-relaxed text-critical">
                           {summaryError}
                         </p>
                         <button

@@ -103,7 +103,7 @@ export default function SignIn() {
             </div>
 
             {error && (
-              <p className="rounded-md border border-[#3a2020] bg-[#150d0d] px-3.5 py-2.5 text-[13px] text-[#ff8080]">
+              <p className="rounded-md border border-critical-line bg-critical-bg px-3.5 py-2.5 text-[13px] text-critical">
                 {error}
               </p>
             )}
