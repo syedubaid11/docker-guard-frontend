@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { scans, getToken, type Scan, type Severity, type Vulnerability } from "../../../lib/api";
 import Assistant from "../../../components/Assistant";
 import Reveal from "../../../components/Reveal";
+import ScanReport from "../../../components/ScanReport";
 
 const sevColor: Record<Severity, string> = {
   CRITICAL: "border-critical-line bg-critical-bg text-critical",
@@ -111,9 +112,9 @@ function RiskGauge({ score }: { score: number }) {
 }
 
 // A one-glance, jargon-free verdict for someone who doesn't know what a CVE is.
-function Verdict({ score }: { score: number }) {
-  const tone =
-    score >= 70
+// Low exploit scores never read as "safe" while critical or high findings are listed.
+function verdictFor(score: number, counts: Record<Severity, number>) {
+  return score >= 70
       ? {
           icon: "⚠",
           border: "border-critical-line",
@@ -122,14 +123,14 @@ function Verdict({ score }: { score: number }) {
           title: "Not safe to use yet",
           body: "This image has serious security problems. Fix them before it goes anywhere near real users.",
         }
-      : score >= 35
+      : score >= 35 || counts.CRITICAL || counts.HIGH
         ? {
             icon: "⚠",
             border: "border-high-line",
             bg: "bg-high-bg",
             text: "text-high",
             title: "Use with caution",
-            body: "Some issues were found. Not an emergency, but worth fixing soon.",
+            body: "Some issues were found that should be fixed soon, starting with the ones listed under Fix first.",
           }
         : {
             icon: "✓",
@@ -139,7 +140,9 @@ function Verdict({ score }: { score: number }) {
             title: "Looks safe",
             body: "No serious problems were found in this image.",
           };
+}
 
+function Verdict({ tone }: { tone: ReturnType<typeof verdictFor> }) {
   return (
     <div
       className={`mt-12 flex items-center gap-4 rounded-md border px-6 py-5 ${tone.border} ${tone.bg}`}
@@ -315,21 +318,53 @@ export default function ScanDetail() {
     (v) => filter === "ALL" || (v.severity?.toUpperCase() as Severity) === filter,
   );
 
+  const score = computeOverallRisk(scan?.vulnerabilities ?? []);
+  const verdict = verdictFor(score, counts);
+
+  function savePdf() {
+    // Browsers use the page title as the suggested PDF file name.
+    const title = document.title;
+    document.title = `dockerguard-${scan?.image.replace(/[^\w.-]+/g, "-")}`;
+    window.addEventListener("afterprint", () => (document.title = title), { once: true });
+    window.print();
+  }
+
   const newsItems = scan?.status === "DONE" ? newsItemsFromScan(scan.vulnerabilities ?? []) : [];
 
   return (
-    <div className="min-h-screen w-full bg-bg text-fg">
+    <>
+    {scan?.status === "DONE" && (
+      <ScanReport
+        scan={scan}
+        score={score}
+        verdict={verdict}
+        counts={counts}
+        fixFirst={newsItems}
+        summary={summary}
+      />
+    )}
+    <div className={`min-h-screen w-full bg-bg text-fg ${scan?.status === "DONE" ? "print:hidden" : ""}`}>
       <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/dashboard" className="text-[15px] font-medium tracking-tight">
             dockerguard<span className="text-dim">.</span>
           </Link>
-          <Link
-            href="/dashboard"
-            className="text-[13px] text-muted transition-colors hover:text-fg"
-          >
-            ← Back to dashboard
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/dashboard"
+              className="text-[13px] text-muted transition-colors hover:text-fg"
+            >
+              ← Back<span className="hidden sm:inline"> to dashboard</span>
+            </Link>
+            {scan?.status === "DONE" && (
+              <button
+                onClick={savePdf}
+                className="rounded-md bg-fg px-3.5 py-2 text-[13px] font-medium text-bg transition-opacity hover:opacity-90"
+              >
+                Export PDF
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -443,11 +478,11 @@ export default function ScanDetail() {
             {scan.status === "DONE" && (
               <>
                 {/* Plain-language verdict */}
-                <Verdict score={computeOverallRisk(scan.vulnerabilities ?? [])} />
+                <Verdict tone={verdict} />
 
                 {/* Overall risk + breakdown */}
                 <Reveal className="mt-6 flex flex-wrap items-center justify-between gap-8 rounded-md border border-line bg-surface p-6">
-                  <RiskGauge score={computeOverallRisk(scan.vulnerabilities ?? [])} />
+                  <RiskGauge score={score} />
                   <SeverityDonut counts={counts} />
                 </Reveal>
 
@@ -694,5 +729,6 @@ export default function ScanDetail() {
         )}
       </main>
     </div>
+    </>
   );
 }

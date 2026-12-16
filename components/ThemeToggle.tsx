@@ -22,7 +22,7 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label="Toggle light/dark theme"
-      className="fixed bottom-4 right-4 z-50 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-fg transition-colors hover:border-dim"
+      className="print:hidden fixed bottom-4 right-4 z-50 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-fg transition-colors hover:border-dim"
     >
       {theme === "dark" ? (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

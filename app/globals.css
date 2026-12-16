@@ -22,7 +22,7 @@
   --low-line: #1f2b3a;
 }
 
-:root[data-theme="light"] {
+[data-theme="light"] {
   --bg: #ffffff;
   --surface: #f6f6f6;
   --line: #e7e7e7;
@@ -177,5 +177,27 @@ body {
     animation: none;
     width: 100%;
     transform: none;
+  }
+}
+
+/* Scan report saved as PDF */
+@page {
+  margin: 18mm 16mm;
+
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font: 9px sans-serif;
+    color: #5c5c5c;
+  }
+}
+
+@media print {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    display: block;
+    background: #fff;
   }
 }
