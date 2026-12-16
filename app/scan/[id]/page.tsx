@@ -352,6 +352,51 @@ export default function ScanDetail() {
                 Image
               </p>
               <h1 className="mt-4 font-mono text-xl break-all">{scan.image}</h1>
+
+              {newsItems[0] && (
+                <div className="mt-4 rounded-md border border-line-strong bg-surface p-4">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">
+                    Last recorded vulnerability
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <a
+                      href={`https://nvd.nist.gov/vuln/detail/${newsItems[0].vulnerabilityId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-mono text-[13px] text-fg hover:underline"
+                    >
+                      {newsItems[0].vulnerabilityId}
+                    </a>
+                    {newsItems[0].attackType && <AttackTag type={newsItems[0].attackType} />}
+                    {newsItems[0].riskScore != null ? (
+                      <RiskBadge risk={newsItems[0].riskScore} />
+                    ) : (
+                      <span
+                        className={`inline-block rounded border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] ${
+                          sevColor[(newsItems[0].severity?.toUpperCase() as Severity) ?? "UNKNOWN"]
+                        }`}
+                      >
+                        {newsItems[0].severity}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-[13px] text-muted">
+                    {newsItems[0].title ??
+                      `Affects ${newsItems[0].pkgName} ${newsItems[0].installedVersion}`}
+                  </p>
+                  {newsItems[0].fixedVersion && (
+                    <p className="mt-1.5 font-mono text-[12px] text-dim">
+                      Fix → {newsItems[0].fixedVersion}
+                    </p>
+                  )}
+                  {newsItems[0].riskReasons?.length > 0 && (
+                    <p className="mt-1.5 text-[12px] text-dim">
+                      Why it matters: {newsItems[0].riskReasons.join(" · ")}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
                 <span
                   className={`rounded border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.14em] ${
