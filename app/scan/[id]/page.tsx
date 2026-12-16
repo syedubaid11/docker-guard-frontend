@@ -336,10 +336,9 @@ export default function ScanDetail() {
     {scan?.status === "DONE" && (
       <ScanReport
         scan={scan}
-        score={score}
         verdict={verdict}
         counts={counts}
-        fixFirst={newsItems}
+        gauge={<RiskGauge score={score} />}
         summary={summary}
       />
     )}

@@ -181,17 +181,18 @@ body {
 }
 
 /* Scan report saved as PDF */
-@page {
-  margin: 18mm 16mm;
-
-  @bottom-right {
-    content: counter(page) " / " counter(pages);
-    font: 9px sans-serif;
-    color: #5c5c5c;
-  }
+/* No page margin leaves browsers no room for their own date and URL lines; the report pads itself. */
+@page scan-report {
+  margin: 0;
 }
 
 @media print {
+  .scan-report {
+    page: scan-report;
+    padding: 14mm 16mm;
+    box-decoration-break: clone;
+  }
+
   html {
     color-scheme: light;
   }

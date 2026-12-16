@@ -10,131 +10,201 @@ const sevText: Record<Severity, string> = {
   UNKNOWN: "text-muted",
 };
 
-const sevName = (sev: Severity) => sev[0] + sev.slice(1).toLowerCase();
+const MAX_FIXES = 5;
+const MAX_MAJOR = 8;
 
-function Heading({ children }: { children: React.ReactNode }) {
-  return <h2 className="mt-9 mb-3 break-after-avoid text-[15px] font-semibold">{children}</h2>;
+const sevOf = (v: Vulnerability) => (v.severity?.toUpperCase() as Severity) ?? "UNKNOWN";
+const sevRank = (v: Vulnerability) => severities.indexOf(sevOf(v));
+const riskOf = (v: Vulnerability) => v.riskScore ?? -1;
+
+// Scanner titles often repeat the package name, e.g. "curl: curl: never-ending loop".
+const cleanTitle = (title: string) => title.replace(/^(\S+: )\1/, "$1");
+
+function listNames(names: Set<string>) {
+  const all = [...names];
+  return all.length > 3 ? `${all.slice(0, 3).join(", ")} +${all.length - 3} more` : all.join(", ");
+}
+
+// One CVE is reported once per affected package, so rows that mean the same thing are merged.
+function mergeBy(vulns: Vulnerability[], key: (v: Vulnerability) => string) {
+  const groups = new Map<string, { first: Vulnerability; pkgs: Set<string>; cves: Set<string> }>();
+  for (const v of vulns) {
+    const k = key(v);
+    const group = groups.get(k) ?? { first: v, pkgs: new Set<string>(), cves: new Set<string>() };
+    group.pkgs.add(v.pkgName);
+    group.cves.add(v.vulnerabilityId);
+    groups.set(k, group);
+  }
+  return [...groups.values()];
+}
+
+function Box({
+  title,
+  note,
+  className = "",
+  children,
+}: {
+  title: string;
+  note?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`break-inside-avoid rounded-lg border border-line-strong p-4 ${className}`}>
+      <div className="mb-2.5 flex items-baseline justify-between gap-4">
+        <h2 className="text-[14px] font-semibold">{title}</h2>
+        {note && <p className="text-[10.5px] text-muted">{note}</p>}
+      </div>
+      {children}
+    </section>
+  );
 }
 
 // Print-only document: hidden on screen, replaces the dashboard when printing or saving as PDF.
 export default function ScanReport({
   scan,
-  score,
   verdict,
   counts,
-  fixFirst,
+  gauge,
   summary,
 }: {
   scan: Scan;
-  score: number;
   verdict: { title: string; body: string; text: string };
   counts: Record<Severity, number>;
-  fixFirst: Vulnerability[];
+  gauge: React.ReactNode;
   summary: string | null;
 }) {
   const vulns = scan.vulnerabilities ?? [];
+  const byRisk = [...vulns].sort((a, b) => riskOf(b) - riskOf(a) || sevRank(a) - sevRank(b));
+
+  const top = byRisk[0];
+  const topPkgs = new Set(
+    vulns.filter((v) => v.vulnerabilityId === top?.vulnerabilityId).map((v) => v.pkgName),
+  );
+
+  const fixes = mergeBy(
+    byRisk.filter((v) => v.fixedVersion),
+    (v) => `${v.installedVersion}|${v.fixedVersion}`,
+  ).slice(0, MAX_FIXES);
+
+  const major = mergeBy(
+    byRisk.filter((v) => sevRank(v) <= 1).sort((a, b) => sevRank(a) - sevRank(b)),
+    (v) => `${v.vulnerabilityId}|${v.fixedVersion}`,
+  );
+
+  const breakdown = severities
+    .filter((sev) => counts[sev])
+    .map((sev) => `${counts[sev]} ${sev.toLowerCase()}`)
+    .join(", ");
 
   return (
-    <article data-theme="light" className="hidden text-[12px] leading-relaxed text-fg print:block">
+    <article
+      data-theme="light"
+      className="scan-report hidden text-[11.5px] leading-relaxed text-fg print:block"
+    >
       <header className="flex items-baseline justify-between border-b border-fg pb-3">
         <p className="text-[15px] font-semibold tracking-tight">dockerguard.</p>
         <p className="text-muted">Vulnerability report</p>
       </header>
 
-      <h1 className="mt-8 font-mono text-[20px] break-all">{scan.image}</h1>
+      <h1 className="mt-6 font-mono text-[19px] break-all">{scan.image}</h1>
       <p className="mt-1 text-muted">
         Scanned {new Date(scan.completedAt ?? scan.createdAt).toLocaleString()}
+        {vulns.length > 0 && ` · ${vulns.length} findings: ${breakdown}`}
       </p>
 
-      <section className="mt-7 flex items-start justify-between gap-10">
-        <div>
-          <p className={`text-[17px] font-semibold ${verdict.text}`}>{verdict.title}</p>
-          <p className="mt-1 max-w-md">{verdict.body}</p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-[26px] leading-none font-semibold">
-            {score}
-            <span className="text-[13px] font-normal text-muted"> / 100</span>
-          </p>
-          <p className="mt-1.5 text-muted">Risk score, higher is worse</p>
-        </div>
-      </section>
+      <p className={`mt-5 text-[16px] font-semibold ${verdict.text}`}>{verdict.title}</p>
+      <p>{verdict.body}</p>
 
-      <dl className="mt-7 grid grid-cols-5 border-y border-line-strong py-3">
-        {severities.map((sev) => (
-          <div key={sev}>
-            <dt className="text-muted">{sevName(sev)}</dt>
-            <dd className={`text-[18px] font-semibold ${counts[sev] ? sevText[sev] : "text-muted"}`}>
-              {counts[sev] ?? 0}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className="mt-5 flex gap-4">
+        <Box title="Risk score" className={top ? "w-[41%] shrink-0" : "w-full"}>
+          {gauge}
+        </Box>
+        {top && (
+          <Box title="Top vulnerability" note={top.riskScore != null ? "Most likely to be exploited" : undefined} className="min-w-0 flex-1">
+            <p className="text-[13px] font-medium">
+              {top.title ? cleanTitle(top.title) : top.vulnerabilityId}
+            </p>
+            <p className="mt-1 text-muted">
+              {top.vulnerabilityId} in {listNames(topPkgs)}
+            </p>
+            <p className="mt-2">
+              <span className={`font-medium ${sevText[sevOf(top)]}`}>
+                {sevOf(top)[0] + sevOf(top).slice(1).toLowerCase()} severity
+              </span>
+              {top.riskScore != null && ` · ${Math.round(top.riskScore * 100)}% exploit risk`}
+              {` · ${top.fixedVersion ? `Fixed in ${top.fixedVersion}` : "No fix released yet"}`}
+            </p>
+          </Box>
+        )}
+      </div>
 
       {summary && (
-        <section>
-          <Heading>Summary</Heading>
+        <Box title="Summary" className="mt-4">
           <p className="whitespace-pre-wrap">{summary}</p>
-        </section>
-      )}
-
-      {fixFirst.length > 0 && (
-        <section>
-          <Heading>Fix first</Heading>
-          <ol className="space-y-3">
-            {fixFirst.map((v, i) => (
-              <li key={v.id} className="flex gap-3 break-inside-avoid">
-                <span className="w-3 shrink-0 text-muted">{i + 1}.</span>
-                <div>
-                  <p className="font-medium">
-                    {v.fixedVersion
-                      ? `Upgrade ${v.pkgName} from ${v.installedVersion} to ${v.fixedVersion}`
-                      : `${v.pkgName} ${v.installedVersion}: no fix released yet`}
-                  </p>
-                  <p className="text-muted">
-                    {v.vulnerabilityId}
-                    {v.title && ` · ${v.title}`}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+        </Box>
       )}
 
       {vulns.length > 0 && (
-        <section>
-          <Heading>All findings ({vulns.length})</Heading>
+        <Box title="Fix first" note={fixes.length > 0 ? "Updates available now" : undefined} className="mt-4">
+          {fixes.length === 0 ? (
+            <p>No updates have been released for these findings yet.</p>
+          ) : (
+            <ol className="space-y-1.5">
+              {fixes.map(({ first, pkgs, cves }, i) => (
+                <li key={first.id} className="flex gap-2">
+                  <span className="w-3 shrink-0 text-muted">{i + 1}.</span>
+                  <p className="min-w-0 flex-1 font-medium">
+                    Upgrade {listNames(pkgs)} to {first.fixedVersion}
+                  </p>
+                  <p className="shrink-0 text-muted">
+                    Fixes {first.vulnerabilityId}
+                    {cves.size > 1 && ` and ${cves.size - 1} more`}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Box>
+      )}
+
+      {major.length > 0 && (
+        <Box
+          title="Major findings"
+          note={
+            major.length > MAX_MAJOR
+              ? `Top ${MAX_MAJOR} of ${major.length} critical and high`
+              : "Critical and high severity"
+          }
+          className="mt-4"
+        >
           <table className="w-full table-fixed text-left text-[10.5px]">
             <thead>
-              <tr className="border-b border-fg">
-                <th className="w-[21%] py-2 pr-3 font-semibold">ID</th>
-                <th className="w-[11%] py-2 pr-3 font-semibold">Severity</th>
-                <th className="w-[22%] py-2 pr-3 font-semibold">Package</th>
-                <th className="w-[19%] py-2 pr-3 font-semibold">Installed</th>
-                <th className="w-[19%] py-2 pr-3 font-semibold">Fixed in</th>
-                <th className="w-[8%] py-2 text-right font-semibold">Risk</th>
+              <tr className="border-b border-line-strong text-muted">
+                <th className="w-[21%] py-1.5 pr-3 font-medium">ID</th>
+                <th className="w-[11%] py-1.5 pr-3 font-medium">Severity</th>
+                <th className="w-[36%] py-1.5 pr-3 font-medium">Package</th>
+                <th className="w-[24%] py-1.5 pr-3 font-medium">Fixed in</th>
+                <th className="w-[8%] py-1.5 text-right font-medium">Risk</th>
               </tr>
             </thead>
             <tbody>
-              {vulns.map((v) => {
-                const sev = (v.severity?.toUpperCase() as Severity) ?? "UNKNOWN";
-                return (
-                  <tr key={v.id} className="break-inside-avoid border-b border-line align-top">
-                    <td className="py-1.5 pr-3 break-words">{v.vulnerabilityId}</td>
-                    <td className={`py-1.5 pr-3 font-medium ${sevText[sev]}`}>{sevName(sev)}</td>
-                    <td className="py-1.5 pr-3 break-words">{v.pkgName}</td>
-                    <td className="py-1.5 pr-3 break-words">{v.installedVersion}</td>
-                    <td className="py-1.5 pr-3 break-words">{v.fixedVersion ?? "No fix yet"}</td>
-                    <td className="py-1.5 text-right tabular-nums">
-                      {v.riskScore != null ? `${Math.round(v.riskScore * 100)}%` : "—"}
-                    </td>
-                  </tr>
-                );
-              })}
+              {major.slice(0, MAX_MAJOR).map(({ first, pkgs }) => (
+                <tr key={first.id} className="border-b border-line align-top last:border-b-0">
+                  <td className="py-1.5 pr-3 break-words">{first.vulnerabilityId}</td>
+                  <td className={`py-1.5 pr-3 font-medium ${sevText[sevOf(first)]}`}>
+                    {sevOf(first) === "CRITICAL" ? "Critical" : "High"}
+                  </td>
+                  <td className="py-1.5 pr-3 break-words">{listNames(pkgs)}</td>
+                  <td className="py-1.5 pr-3 break-words">{first.fixedVersion ?? "No fix yet"}</td>
+                  <td className="py-1.5 text-right tabular-nums">
+                    {first.riskScore != null ? `${Math.round(first.riskScore * 100)}%` : "—"}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
-        </section>
+        </Box>
       )}
     </article>
   );
