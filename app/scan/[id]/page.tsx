@@ -53,6 +53,7 @@ function AttackTag({ type }: { type: string }) {
 
 // Aggregate exploit risk into a single 0-100 score: weighted toward the worst finding,
 // since one critical hole matters more than ten harmless ones.
+// The weights here and the cut-offs in verdictFor are explained to users on /how-scores-work; change both together.
 function computeOverallRisk(vulns: Vulnerability[]): number {
   if (vulns.length === 0) return 0;
   const scored = vulns.filter((v) => v.riskScore != null).map((v) => v.riskScore as number);
@@ -481,7 +482,17 @@ export default function ScanDetail() {
 
                 {/* Overall risk + breakdown */}
                 <Reveal className="mt-6 flex flex-wrap items-center justify-between gap-8 rounded-md border border-line bg-surface p-6">
-                  <RiskGauge score={score} />
+                  <div>
+                    <RiskGauge score={score} />
+                    {/* New tab, so a generated summary or chat on this page is not lost. */}
+                    <Link
+                      href="/how-scores-work"
+                      target="_blank"
+                      className="mt-4 inline-block text-[13px] text-muted underline underline-offset-4 transition-colors hover:text-fg"
+                    >
+                      How is this calculated?
+                    </Link>
+                  </div>
                   <SeverityDonut counts={counts} />
                 </Reveal>
 

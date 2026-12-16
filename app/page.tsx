@@ -97,6 +97,12 @@ export default function Home() {
           </Link>
           <nav className="flex items-center gap-2">
             <Link
+              href="/how-scores-work"
+              className="hidden rounded-md px-3.5 py-2 text-[13px] text-muted transition-colors hover:text-fg sm:block"
+            >
+              How scores work
+            </Link>
+            <Link
               href="/signin"
               className="rounded-md px-3.5 py-2 text-[13px] text-muted transition-colors hover:text-fg"
             >

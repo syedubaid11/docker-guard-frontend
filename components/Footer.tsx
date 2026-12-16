@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const columns = [
   {
     heading: "Product",
@@ -38,6 +40,13 @@ export default function Footer() {
                     {link}
                   </li>
                 ))}
+                {column.heading === "Product" && (
+                  <li className="text-[13px] text-muted">
+                    <Link href="/how-scores-work" className="transition-colors hover:text-fg">
+                      How scores work
+                    </Link>
+                  </li>
+                )}
               </ul>
             </div>
           ))}
